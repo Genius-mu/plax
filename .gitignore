@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets, database and uploaded ID photos
+.env
+!.env.example
+*.db
+*.db-journal
+server/uploads

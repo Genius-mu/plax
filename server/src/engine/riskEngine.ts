@@ -39,18 +39,13 @@ export class RiskEngine {
     let riskLevel: RiskLevel = 'LOW';
     let recommendedStatus: VerificationStatus = 'APPROVED';
 
+    // Thresholds from the system design: below 25 passes, 25 to 74 goes to a person, 75 and up is rejected.
     if (finalScore >= 75) {
       riskLevel = 'CRITICAL';
       recommendedStatus = 'REJECTED';
-    } else if (finalScore >= 45) {
-      riskLevel = 'HIGH';
-      recommendedStatus = 'REJECTED';
-    } else if (finalScore >= 20) {
-      riskLevel = 'MEDIUM';
+    } else if (finalScore >= 25) {
+      riskLevel = finalScore >= 45 ? 'HIGH' : 'MEDIUM';
       recommendedStatus = 'MANUAL_REVIEW';
-    } else {
-      riskLevel = 'LOW';
-      recommendedStatus = 'APPROVED';
     }
 
     return {
