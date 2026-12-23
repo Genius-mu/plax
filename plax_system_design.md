@@ -3,6 +3,8 @@
 
 ---
 
+> This is the original design. Where it differs from the code (SQLite instead of PostgreSQL, customers use a link instead of an account), the README describes what is built.
+
 ## 1. Executive Summary & Core Concept
 
 **Plax ID** (formerly *TrustVerify*) is an enterprise-grade Digital Identity Verification & KYC Compliance platform. It enables businesses to integrate automated document verification, facial selfie matching, and risk analysis into customer onboarding workflows while giving compliance teams a centralized dashboard for real-time monitoring, audit logging, and manual decisioning.
@@ -106,7 +108,7 @@ erDiagram
         string id PK
         string customerId FK
         string reviewerId FK
-        enum status "PENDING | PROCESSING | APPROVED | REJECTED | MANUAL_REVIEW"
+        enum status "SUBMITTED | PROCESSING | MANUAL_REVIEW | APPROVED | REJECTED | FAILED"
         float riskScore "0.00 to 100.00"
         enum riskLevel "LOW | MEDIUM | HIGH | CRITICAL"
         string rejectionReason

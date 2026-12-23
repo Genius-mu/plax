@@ -1,104 +1,78 @@
-import { VerificationProviderResult, VerificationSubmissionPayload } from '../types/index.js';
+import { ProviderInput, ProviderResult } from '../types/index.js';
 
-export interface IVerificationProvider {
+/** Implement this to plug in a real service such as Sumsub, Persona or Stripe Identity. */
+export interface VerificationProvider {
   name: string;
-  processVerification(payload: VerificationSubmissionPayload): Promise<VerificationProviderResult>;
+  process(input: ProviderInput): Promise<ProviderResult>;
 }
 
-export class MockVerificationProvider implements IVerificationProvider {
-  name = 'Sandbox Mock KYC Provider v2.0';
+const DAY = 24 * 60 * 60 * 1000;
 
-  async processVerification(payload: VerificationSubmissionPayload): Promise<VerificationProviderResult> {
-    // Simulate realistic async document processing latency (1.5 seconds)
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+/**
+ * Sandbox provider. It does NOT look at the photos: OCR, face match and liveness are simulated.
+ * It does check the expiry date the customer typed, and `scenario` forces a specific outcome.
+ */
+export class MockVerificationProvider implements VerificationProvider {
+  name = 'Sandbox';
 
-    const scenario = payload.simulatedScenario || 'SUCCESS';
+  constructor(private readonly delayMs = 1000) {}
 
-    switch (scenario) {
-      case 'EXPIRED_DOC':
-        return {
-          ocrSuccess: true,
-          documentNumber: payload.documentNumber,
-          extractedFirstName: payload.firstName,
-          extractedLastName: payload.lastName,
-          extractedExpiryDate: '2023-01-15', // Expired
-          livenessPassed: true,
-          faceMatchScore: 95,
-          rawSignals: [
-            {
-              code: 'EXPIRED_DOC',
-              severity: 'HIGH',
-              description: 'Identity document expired on Jan 15, 2023.',
-            },
-          ],
-        };
+  async process(input: ProviderInput): Promise<ProviderResult> {
+    await new Promise((resolve) => setTimeout(resolve, this.delayMs));
 
-      case 'NAME_MISMATCH':
-        return {
-          ocrSuccess: true,
-          documentNumber: payload.documentNumber,
-          extractedFirstName: 'Jonathan', // Mismatched from John
-          extractedLastName: payload.lastName,
-          extractedExpiryDate: '2028-12-31',
-          livenessPassed: true,
-          faceMatchScore: 88,
-          rawSignals: [
-            {
-              code: 'NAME_MISMATCH',
-              severity: 'MEDIUM',
-              description: `Submitted name (${payload.firstName}) differs from extracted OCR document name (Jonathan).`,
-            },
-          ],
-        };
+    const result: ProviderResult = { ocrSuccess: true, livenessPassed: true, faceMatchScore: 98, signals: [] };
+    // A document is still valid on the day it expires.
+    const daysLeft = input.expiryDate ? (input.expiryDate.getTime() + DAY - Date.now()) / DAY : Infinity;
 
-      case 'LIVENESS_FAIL':
-        return {
-          ocrSuccess: true,
-          documentNumber: payload.documentNumber,
-          extractedFirstName: payload.firstName,
-          extractedLastName: payload.lastName,
-          extractedExpiryDate: '2029-05-20',
-          livenessPassed: false,
-          faceMatchScore: 32,
-          rawSignals: [
-            {
-              code: 'LIVENESS_FAILED',
-              severity: 'CRITICAL',
-              description: 'Biometric selfie liveness check failed. Potential spoof attempt.',
-            },
-          ],
-        };
-
-      case 'HIGH_RISK_IP':
-        return {
-          ocrSuccess: true,
-          documentNumber: payload.documentNumber,
-          extractedFirstName: payload.firstName,
-          extractedLastName: payload.lastName,
-          extractedExpiryDate: '2030-08-10',
-          livenessPassed: true,
-          faceMatchScore: 92,
-          rawSignals: [
-            {
-              code: 'HIGH_RISK_IP',
-              severity: 'HIGH',
-              description: 'Submission originating from known TOR exit node / high-risk proxy IP range.',
-            },
-          ],
-        };
-
-      case 'SUCCESS':
-      default:
-        return {
-          ocrSuccess: true,
-          documentNumber: payload.documentNumber,
-          extractedFirstName: payload.firstName,
-          extractedLastName: payload.lastName,
-          extractedExpiryDate: '2031-10-25',
-          livenessPassed: true,
-          faceMatchScore: 98,
-          rawSignals: [],
-        };
+    if (input.scenario === 'EXPIRED_DOC' || daysLeft < 0) {
+      result.signals.push({
+        code: 'EXPIRED_DOC',
+        severity: 'HIGH',
+        description:
+          daysLeft < 0
+            ? `The document expired on ${input.expiryDate!.toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              })}.`
+            : 'The document is past its expiry date.',
+      });
+    } else if (daysLeft < 30) {
+      result.signals.push({
+        code: 'EXPIRING_SOON',
+        severity: 'LOW',
+        description: 'The document expires within 30 days.',
+      });
     }
+
+    if (input.scenario === 'NAME_MISMATCH') {
+      const read = input.firstName.toLowerCase() === 'jordan' ? 'Morgan' : 'Jordan';
+      result.signals.push({
+        code: 'NAME_MISMATCH',
+        severity: 'MEDIUM',
+        description: `The customer entered "${input.firstName}" but the document reads "${read}".`,
+      });
+    }
+
+    if (input.scenario === 'LIVENESS_FAIL') {
+      result.livenessPassed = false;
+      result.faceMatchScore = 32;
+      result.signals.push({
+        code: 'LIVENESS_FAILED',
+        severity: 'CRITICAL',
+        description: 'The selfie does not appear to be of a live person.',
+      });
+    }
+
+    if (input.scenario === 'HIGH_RISK_IP') {
+      result.signals.push({
+        code: 'HIGH_RISK_IP',
+        severity: 'HIGH',
+        description: 'The submission came through an anonymising proxy or Tor.',
+      });
+    }
+
+    return result;
   }
 }

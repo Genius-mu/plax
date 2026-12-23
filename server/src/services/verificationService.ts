@@ -1,37 +1,63 @@
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
-import { MockVerificationProvider } from '../providers/mockProvider.js';
-import { RiskEngine } from '../engine/riskEngine.js'; // fallback handling or direct
+import { AppError } from '../http.js';
+import { RiskEngine } from '../engine/riskEngine.js';
+import { MockVerificationProvider, VerificationProvider } from '../providers/mockProvider.js';
+import { IN_PROGRESS_STATUSES, VerificationStatus } from '../domain/verification/verificationStatus.js';
 import { AuditService } from './auditService.js';
-import { VerificationTransitionService } from './verificationTransitionService.js';
-import { VerificationSubmissionPayload, VerificationStatus } from '../types/index.js';
+import { decodeImage, readStoredFile, saveFile } from './storageService.js';
+import { transitionVerification } from './verificationTransitionService.js';
+import { DocumentType, SandboxScenario, SELFIE, UserSession } from '../types/index.js';
 
-const mockProvider = new MockVerificationProvider();
+const provider: VerificationProvider = new MockVerificationProvider();
+const STEP_MS = 700;
+const pause = () => new Promise((resolve) => setTimeout(resolve, STEP_MS));
+
+export interface Submission {
+  firstName: string;
+  lastName: string;
+  email: string;
+  country: string;
+  documentType: DocumentType;
+  documentNumber: string;
+  issueCountry: string;
+  expiryDate: string;
+  documentImage: string;
+  selfieImage: string;
+  scenario?: SandboxScenario;
+}
+
+const details = {
+  customer: true,
+  reviewer: { select: { id: true, fullName: true } },
+  documents: { orderBy: { createdAt: 'asc' } },
+  riskSignals: true,
+} satisfies Prisma.VerificationInclude;
 
 export class VerificationService {
-  /**
-   * Submit new verification and trigger async job processing
-   */
-  public static async createAndProcessVerification(organizationId: string, payload: VerificationSubmissionPayload) {
-    // 1. Ensure Customer exists or create customer record
-    let customer = await prisma.customer.findFirst({
-      where: { email: payload.email, organizationId },
-    });
+  /** True while no real identity service is plugged in, i.e. results are simulated. */
+  static readonly isSandbox = provider instanceof MockVerificationProvider;
 
-    if (!customer) {
-      customer = await prisma.customer.create({
-        data: {
-          organizationId,
-          email: payload.email,
-          firstName: payload.firstName,
-          lastName: payload.lastName,
-          country: payload.country,
-        },
-      });
-    }
+  static async submit(organizationId: string, input: Submission, ipAddress?: string) {
+    const documentImage = decodeImage(input.documentImage, 'photo of your ID');
+    const selfieImage = decodeImage(input.selfieImage, 'selfie');
 
-    // 2. Create Verification record (State: SUBMITTED)
-    const verification = await prisma.verification.create({
+    const id = randomUUID();
+    const documentKey = `${organizationId}/${id}/document.${documentImage.extension}`;
+    const selfieKey = `${organizationId}/${id}/selfie.${selfieImage.extension}`;
+    await Promise.all([saveFile(documentKey, documentImage.data), saveFile(selfieKey, selfieImage.data)]);
+
+    // Same email with a different name is a different customer record, so a public form
+    // can never rewrite the name on someone's earlier cases.
+    const who = { organizationId, email: input.email, firstName: input.firstName, lastName: input.lastName };
+    const customer =
+      (await prisma.customer.findFirst({ where: who })) ??
+      (await prisma.customer.create({ data: { ...who, country: input.country } }));
+
+    await prisma.verification.create({
       data: {
+        id,
         organizationId,
         customerId: customer.id,
         status: 'SUBMITTED',
@@ -39,188 +65,187 @@ export class VerificationService {
         documents: {
           create: [
             {
-              type: payload.documentType,
-              documentNumber: payload.documentNumber,
-              issueCountry: payload.issueCountry,
-              storageKey: payload.documentFrontUrl || 'docs/passport_front_mock.png',
-              expiryDate: payload.expiryDate ? new Date(payload.expiryDate) : null,
+              type: input.documentType,
+              documentNumber: input.documentNumber,
+              issueCountry: input.issueCountry,
+              expiryDate: new Date(input.expiryDate),
+              storageKey: documentKey,
             },
+            { type: SELFIE, issueCountry: input.issueCountry, storageKey: selfieKey },
           ],
         },
       },
-      include: {
-        customer: true,
-        documents: true,
-      },
     });
-
-    // 3. Log Audit event
     await AuditService.logEvent({
       organizationId,
       action: 'VERIFICATION_SUBMITTED',
       targetType: 'VERIFICATION',
-      targetId: verification.id,
-      payload: { customerEmail: payload.email, docType: payload.documentType },
+      targetId: id,
+      payload: { documentType: input.documentType, ...(input.scenario && { sandboxScenario: input.scenario }) },
+      ipAddress,
     });
 
-    // 4. Trigger Asynchronous Background Job Processing (Non-blocking)
-    this.processVerificationJobAsync(verification.id, organizationId, payload).catch((err) => {
-      console.error(`Async worker job failed for verification ${verification.id}:`, err);
-    });
-
-    return verification;
+    void this.runChecks(id, organizationId, input.scenario);
+    return { id };
   }
 
-  /**
-   * Async Worker Pipeline Step (Simulated pipeline transition steps)
-   */
-  private static async processVerificationJobAsync(verificationId: string, organizationId: string, payload: VerificationSubmissionPayload) {
+  /** Runs in the background after a submission or a retry. Never throws. */
+  private static async runChecks(id: string, organizationId: string, scenario?: SandboxScenario) {
+    const move = (status: VerificationStatus, options = {}) => transitionVerification(id, organizationId, status, options);
     try {
-      // Step A: Transition SUBMITTED -> PROCESSING
-      await VerificationTransitionService.transitionVerificationStatus(verificationId, organizationId, 'PROCESSING');
+      await move('PROCESSING', { lastError: null });
+      const verification = await prisma.verification.update({
+        where: { id },
+        data: { attemptCount: { increment: 1 }, lastAttemptAt: new Date() },
+        include: { customer: true, documents: true },
+      });
+      const document = verification.documents.find((d) => d.type !== SELFIE);
+      if (!document) throw new Error('No ID document on this case.');
 
-      // Step B: Transition PROCESSING -> OCR_SCANNING
-      await VerificationTransitionService.transitionVerificationStatus(verificationId, organizationId, 'OCR_SCANNING');
-      const providerResult = await mockProvider.processVerification(payload);
-
-      // Step C: Transition OCR_SCANNING -> BIOMETRIC_MATCH
-      await VerificationTransitionService.transitionVerificationStatus(verificationId, organizationId, 'BIOMETRIC_MATCH');
-
-      // Step D: Transition BIOMETRIC_MATCH -> RISK_SCORING
-      await VerificationTransitionService.transitionVerificationStatus(verificationId, organizationId, 'RISK_SCORING');
-
-      // Step E: Calculate Risk Engine scores & persist signals
-      const evaluatedRisk = RiskEngine.evaluate(providerResult.rawSignals, providerResult.faceMatchScore, providerResult.livenessPassed);
-
-      await prisma.verificationDocument.updateMany({
-        where: { verificationId },
-        data: { ocrVerified: providerResult.ocrSuccess },
+      await move('OCR_SCANNING');
+      const result = await provider.process({
+        firstName: verification.customer.firstName,
+        lastName: verification.customer.lastName,
+        documentNumber: document.documentNumber ?? '',
+        expiryDate: document.expiryDate,
+        scenario,
       });
 
-      if (providerResult.rawSignals.length > 0) {
-        await prisma.riskSignal.createMany({
-          data: providerResult.rawSignals.map((sig) => ({
-            verificationId,
-            code: sig.code,
-            severity: sig.severity,
-            description: sig.description,
-          })),
-        });
-      }
+      await move('BIOMETRIC_MATCH');
+      await pause();
+      await move('RISK_SCORING');
+      await pause();
 
-      await prisma.verification.update({
-        where: { id: verificationId },
-        data: {
-          riskScore: evaluatedRisk.riskScore,
-          riskLevel: evaluatedRisk.riskLevel,
-        },
+      const risk = RiskEngine.evaluate(result.signals, result.faceMatchScore, result.livenessPassed);
+      await prisma.$transaction([
+        prisma.riskSignal.deleteMany({ where: { verificationId: id } }),
+        prisma.riskSignal.createMany({ data: result.signals.map((s) => ({ ...s, verificationId: id })) }),
+        prisma.verificationDocument.update({ where: { id: document.id }, data: { ocrVerified: result.ocrSuccess } }),
+        prisma.verification.update({
+          where: { id },
+          data: { riskScore: risk.riskScore, riskLevel: risk.riskLevel },
+        }),
+      ]);
+
+      await move(risk.recommendedStatus, {
+        ...(risk.recommendedStatus === 'REJECTED' && {
+          rejectionReason: result.signals.map((s) => s.description).join(' ') || 'The risk score was too high.',
+        }),
+        metadata: { riskScore: risk.riskScore, faceMatchScore: result.faceMatchScore, livenessPassed: result.livenessPassed },
       });
-
-      // Step F: Transition RISK_SCORING -> Final Recommended Status (APPROVED / MANUAL_REVIEW / REJECTED)
-      const finalVerification = await VerificationTransitionService.transitionVerificationStatus(
-        verificationId,
-        organizationId,
-        evaluatedRisk.recommendedStatus,
-        {
-          metadata: {
-            riskScore: evaluatedRisk.riskScore,
-            riskLevel: evaluatedRisk.riskLevel,
-            signalsCount: providerResult.rawSignals.length,
-          },
-        }
-      );
-
-      return finalVerification;
     } catch (err: any) {
-      console.error(`Verification worker pipeline failed for ID ${verificationId}:`, err);
+      console.error(`Checks failed for verification ${id}:`, err);
+      await move('FAILED', { lastError: err?.message ?? 'Unknown error' }).catch((e) =>
+        console.error(`Could not mark ${id} as failed:`, e)
+      );
+    }
+  }
 
-      // Attempt safe transition to FAILED state for technical errors if allowed
-      try {
-        await VerificationTransitionService.transitionVerificationStatus(verificationId, organizationId, 'FAILED', {
-          lastError: err.message || 'Unknown verification processing failure',
+  /** Cases that were mid-check when the server stopped would otherwise hang forever. */
+  static async recoverInterrupted() {
+    const stuck = await prisma.verification.findMany({ where: { status: { in: IN_PROGRESS_STATUSES } } });
+    for (const v of stuck) {
+      if (v.status === 'SUBMITTED') {
+        void this.runChecks(v.id, v.organizationId);
+      } else {
+        await transitionVerification(v.id, v.organizationId, 'FAILED', {
+          lastError: 'The server restarted while this case was being checked.',
         });
-      } catch (transitionErr) {
-        console.error(`Unable to transition verification ${verificationId} to FAILED state:`, transitionErr);
       }
     }
   }
 
-  /**
-   * Manual Reviewer Decision Transaction (Approve / Reject)
-   */
-  public static async makeManualDecision(verificationId: string, reviewerId: string, organizationId: string, decision: 'APPROVED' | 'REJECTED', reason?: string) {
-    return VerificationTransitionService.transitionVerificationStatus(
-      verificationId,
-      organizationId,
-      decision,
-      {
-        actorId: reviewerId,
-        rejectionReason: reason,
-        metadata: { source: 'MANUAL_REVIEWER_PANEL' },
-      }
-    );
+  static async retry(id: string, actor: UserSession, ipAddress?: string) {
+    const verification = await this.getOrThrow(id, actor.organizationId);
+    if (verification.status !== 'FAILED') {
+      throw new AppError(409, 'NOT_FAILED', 'Only cases whose checks failed can be run again.');
+    }
+    await AuditService.logEvent({
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      action: 'VERIFICATION_RETRIED',
+      targetType: 'VERIFICATION',
+      targetId: id,
+      ipAddress,
+    });
+    void this.runChecks(id, actor.organizationId);
   }
 
-  /**
-   * Get filtered verifications list with pagination
-   */
-  public static async getVerifications(organizationId: string, query: { status?: VerificationStatus; search?: string; page?: number; limit?: number }) {
-    const page = query.page || 1;
-    const limit = query.limit || 20;
-    const skip = (page - 1) * limit;
+  static async decide(
+    id: string,
+    actor: UserSession,
+    decision: 'APPROVED' | 'REJECTED',
+    reason: string | undefined,
+    ipAddress?: string
+  ) {
+    await transitionVerification(id, actor.organizationId, decision, {
+      actorId: actor.userId,
+      rejectionReason: decision === 'REJECTED' ? reason : undefined,
+      ipAddress,
+    });
+    // Oldest first, so the reviewer can go straight to whoever has waited longest.
+    const next = await prisma.verification.findFirst({
+      where: { organizationId: actor.organizationId, status: 'MANUAL_REVIEW' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    return { nextId: next?.id ?? null };
+  }
 
-    const where: any = { organizationId };
-    if (query.status) {
-      where.status = query.status;
+  static async list(
+    organizationId: string,
+    { status, search, page, limit }: { status?: string; search?: string; page: number; limit: number }
+  ) {
+    const where: Prisma.VerificationWhereInput = { organizationId };
+    if (status) where.status = status === 'IN_PROGRESS' ? { in: IN_PROGRESS_STATUSES } : status;
+    if (search) {
+      // Every word must match something, so "john doe" finds John Doe.
+      where.AND = search.split(/\s+/).map((word) => ({
+        OR: [
+          { customer: { firstName: { contains: word } } },
+          { customer: { lastName: { contains: word } } },
+          { customer: { email: { contains: word } } },
+          { documents: { some: { documentNumber: { contains: word } } } },
+          { id: { startsWith: word.replace(/^#/, '') } },
+        ],
+      }));
     }
-    if (query.search) {
-      where.OR = [
-        { customer: { firstName: { contains: query.search } } },
-        { customer: { lastName: { contains: query.search } } },
-        { customer: { email: { contains: query.search } } },
-        { id: { contains: query.search } },
-      ];
-    }
-
     const [total, data] = await Promise.all([
       prisma.verification.count({ where }),
       prisma.verification.findMany({
         where,
-        include: {
-          customer: true,
-          reviewer: { select: { id: true, fullName: true, email: true } },
-          documents: true,
-          riskSignals: true,
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
+        include: details,
+        // The review queue is worked oldest first; everything else shows newest first.
+        orderBy: { createdAt: status === 'MANUAL_REVIEW' ? 'asc' : 'desc' },
+        skip: (page - 1) * limit,
         take: limit,
       }),
     ]);
-
-    return {
-      data,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return { data, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
-  /**
-   * Get verification by ID
-   */
-  public static async getVerificationById(id: string, organizationId: string) {
-    return prisma.verification.findFirst({
-      where: { id, organizationId },
-      include: {
-        customer: true,
-        reviewer: { select: { id: true, fullName: true, email: true } },
-        documents: true,
-        riskSignals: true,
-      },
+  static async getOrThrow(id: string, organizationId: string) {
+    const verification = await prisma.verification.findFirst({ where: { id, organizationId }, include: details });
+    if (!verification) throw new AppError(404, 'NOT_FOUND', 'That case does not exist in your workspace.');
+    return verification;
+  }
+
+  static async getFile(id: string, documentId: string, organizationId: string) {
+    const doc = await prisma.verificationDocument.findFirst({
+      where: { id: documentId, verificationId: id, verification: { organizationId } },
     });
+    const data = doc && (await readStoredFile(doc.storageKey));
+    if (!data) throw new AppError(404, 'NO_FILE', 'There is no photo on file.');
+    return { data, extension: doc.storageKey.split('.').pop()! };
+  }
+
+  /** What the customer may see: no scores, signals or reviewer notes. */
+  static async publicStatus(id: string) {
+    const v = await prisma.verification.findUnique({
+      where: { id },
+      select: { status: true, submittedAt: true, organization: { select: { name: true, slug: true } } },
+    });
+    if (!v) throw new AppError(404, 'NOT_FOUND', 'We could not find that verification. Check the link.');
+    return v;
   }
 }
