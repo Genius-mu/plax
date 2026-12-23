@@ -3,18 +3,19 @@
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
 
-  --color-ink: #0a0f1e;
-  --color-panel: #131b30;
-  --color-raised: #1f2a45;
-  --color-line: #28344f;
-  --color-edge: #3b4a6b; /* borders of things you can use */
-  --color-muted: #a3b0ca;
-  --color-accent: #6fd0ea;
+  --color-ink: #1b1b19;
+  --color-panel: #2d2d2a;
+  --color-raised: #3a3a36;
+  --color-line: #40403c;
+  --color-edge: #5e5e57; /* borders of things you can use */
+  --color-muted: #b4b4aa;
+  --color-brand: #f2ff49; /* neon chartreuse: the main action, and work waiting for someone */
+  --color-accent: #b3fffc; /* icy aqua: links, focus, progress */
 
-  --color-ok: #3ecf94;
-  --color-review: #b79bff;
-  --color-wait: #f2b84b;
-  --color-bad: #f47c7c;
+  --color-ok: #3fcf8e;
+  --color-review: #f2ff49;
+  --color-wait: #ffb454;
+  --color-bad: #ff6f66;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -23,7 +24,7 @@
   html { background: var(--color-ink); color-scheme: dark; }
   body {
     min-height: 100dvh;
-    color: #edf1f8;
+    color: #f4f4ef;
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
@@ -39,8 +40,8 @@
 
 @layer components {
   .panel {
-    background: linear-gradient(180deg, #172039, #10172a);
-    border: 1px solid #28344f;
+    background: linear-gradient(180deg, #31312e, #2a2a27);
+    border: 1px solid var(--color-line);
     border-radius: 16px;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   }
@@ -49,16 +50,18 @@
   h1, h2, .fade-text {
     width: fit-content;
     padding-bottom: 0.12em; /* keeps the tails of g and y from being cut off */
-    background: linear-gradient(95deg, #fff 35%, #76829c);
+    background: linear-gradient(95deg, #fff 35%, #8f8f86);
     background-clip: text;
     color: transparent;
   }
 
+  .on-brand { background: none; color: inherit; }
+
   /* A solid block: lit top edge, thick side underneath. Pressing it pushes it down into the page. */
   .btn {
-    --face: #3b4b78;
-    --lit: #516397;
-    --side: #212d50;
+    --face: #4c4c47;
+    --lit: #63635c;
+    --side: #131312;
     --depth: 5px;
     position: relative;
     display: inline-flex;
@@ -83,14 +86,20 @@
   .btn:hover:not(:disabled) { filter: brightness(1.09); }
   .btn:active:not(:disabled) { --depth: 1px; margin-bottom: 5px; transform: translateY(4px); }
   .btn:disabled { opacity: 0.45; }
-  .btn-primary { --lit: #a5e8fa; --face: #55c3e2; --side: #1d6c86; color: #06222c; }
-  .btn-approve { --lit: #7eeab9; --face: #35c78c; --side: #14694a; color: #04241a; }
-  .btn-reject { --lit: #ff9f9f; --face: #ec6464; --side: #8c2c34; color: #2b0508; }
+  .btn-primary { --lit: #f9ffa6; --face: #f2ff49; --side: #8d9612; color: #23240a; }
+  .btn-approve { --lit: #7fe9b8; --face: #3fcf8e; --side: #17694a; color: #04241a; }
+  .btn-reject { --lit: #ff9f98; --face: #f9645b; --side: #8f2a25; color: #2b0705; }
+
+  /* A dark block for use on the chartreuse banner. */
+  .btn-dark { --lit: #45453f; --face: #2d2d2a; --side: #0e0e0d; }
+
+  /* On the darker page background a black edge would vanish, so it is lifted. */
+  .on-ink .btn:not(.btn-primary) { --side: #34342f; }
 
   /* The same block, smaller, for the selected menu item and filter. */
   .chip-on {
-    background: linear-gradient(180deg, #485988, #35446e);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px #212d50, 0 3px 0 1px #212d50;
+    background: linear-gradient(180deg, #5c5c55, #4c4c47);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px #131312, 0 3px 0 1px #131312;
   }
 
   .field { display: block; }
@@ -102,13 +111,13 @@
     border: 1px solid var(--color-edge);
     border-radius: 9px;
     background: var(--color-ink);
-    color: #f8fafc;
+    color: #fafaf6;
     font-size: 16px; /* smaller text makes iPhones zoom in on focus */
     transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .input::placeholder { color: #7c89a1; }
-  .input:hover { border-color: #4a5a7a; }
-  .input:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgb(111 208 234 / 0.18); }
+  .input::placeholder { color: #8f8f86; }
+  .input:hover { border-color: #7a7a71; }
+  .input:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgb(179 255 252 / 0.16); }
   .link { color: var(--color-accent); font-weight: 600; }
   .link:hover { text-decoration: underline; }
 

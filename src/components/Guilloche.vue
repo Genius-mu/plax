@@ -2,8 +2,8 @@
   <svg viewBox="-100 -100 200 200" fill="none" aria-hidden="true">
     <defs>
       <linearGradient :id="id" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#6fd0ea" />
-        <stop offset="1" stop-color="#b79bff" />
+        <stop stop-color="#f2ff49" />
+        <stop offset="1" stop-color="#b3fffc" />
       </linearGradient>
     </defs>
     <path v-for="d in paths" :key="d" :d="d" :stroke="`url(#${id})`" stroke-width="0.8" vector-effect="non-scaling-stroke" />

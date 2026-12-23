@@ -11,10 +11,18 @@
   </div>
 
   <div v-else>
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <h1>{{ queue.length ? `${plural(data.stats.manualReview, 'case needs', 'cases need')} your decision` : 'Nothing is waiting for you' }}</h1>
-      <router-link v-if="queue.length" :to="`/cases/${queue[0].id}`" class="btn btn-primary">Start reviewing</router-link>
-      <router-link v-else to="/cases" class="btn">See all cases</router-link>
+    <!-- The one loud thing on the page, and only while someone is waiting -->
+    <header v-if="queue.length" class="relative mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-5 overflow-clip rounded-2xl bg-brand px-6 py-7 text-[#23240a] md:px-8 md:py-8">
+      <Guilloche class="absolute -right-16 -top-48 hidden w-[34rem] max-w-none opacity-25 brightness-0 md:block" />
+      <div class="relative">
+        <h1 class="on-brand !text-3xl md:!text-4xl">{{ plural(data.stats.manualReview, 'case needs', 'cases need') }} your decision</h1>
+        <p class="mt-1.5 font-medium">Longest wait: {{ queue[0].customer.firstName }} {{ queue[0].customer.lastName }}, {{ timeAgo(queue[0].createdAt) }}</p>
+      </div>
+      <router-link :to="`/cases/${queue[0].id}`" class="btn btn-dark relative text-white">Start reviewing</router-link>
+    </header>
+    <header v-else class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <h1>Nothing is waiting for you</h1>
+      <router-link to="/cases" class="btn">See all cases</router-link>
     </header>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -41,7 +49,7 @@
           <div class="mt-6 flex h-40 border-b border-edge" @mouseleave="hovered = undefined">
             <div v-for="(d, i) in data.activity" :key="d.date" class="flex flex-1 items-end justify-center px-px" @mouseenter="hovered = d" @click="hovered = d">
               <div
-                class="w-full max-w-7 origin-bottom rounded-t-md bg-linear-to-t from-[#7c6bd6] to-accent transition-opacity [animation:grow-y_.6s_var(--ease-out)_backwards]"
+                class="w-full max-w-7 origin-bottom rounded-t-md bg-linear-to-t from-[#5fa9a6] to-accent transition-opacity [animation:grow-y_.6s_var(--ease-out)_backwards]"
                 :class="{ 'opacity-40': hovered && hovered !== d }"
                 :style="{ height: `${(d.count / peak) * 100}%`, animationDelay: `${i * 25}ms` }"
               ></div>
@@ -86,6 +94,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ChevronRight } from '@lucide/vue'
+import Guilloche from '@/components/Guilloche.vue'
 import LoadState from '@/components/LoadState.vue'
 import ShareLink from '@/components/ShareLink.vue'
 import { api, errorText } from '@/lib/api'
@@ -107,7 +116,7 @@ const outcomes = computed(() => {
     { status: 'MANUAL_REVIEW', label: 'Needs review', count: s.manualReview, color: 'bg-review' },
     { status: 'IN_PROGRESS', label: 'Checking now', count: s.inProgress, color: 'bg-wait' },
     { status: 'REJECTED', label: 'Rejected', count: s.rejected, color: 'bg-bad' },
-    { status: 'FAILED', label: 'Check failed', count: s.failed, color: 'bg-slate-500' },
+    { status: 'FAILED', label: 'Check failed', count: s.failed, color: 'bg-edge' },
   ].filter((o) => o.count > 0)
 })
 

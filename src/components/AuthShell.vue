@@ -1,6 +1,6 @@
 <template>
   <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-    <main class="flex flex-col px-5 py-6 sm:px-10">
+    <main class="on-ink flex flex-col px-5 py-6 sm:px-10">
       <BrandMark />
       <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
         <h1 class="!text-3xl">{{ title }}</h1>

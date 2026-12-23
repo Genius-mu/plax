@@ -5,7 +5,7 @@
       <p class="text-muted">{{ workspace.name }} asked you to</p>
       <h1 class="mb-6 !text-3xl">Verify your identity</h1>
 
-      <p v-if="sandbox" class="mb-6 rounded-lg border border-wait/40 bg-[#1b1a1c] px-4 py-3 text-sm">
+      <p v-if="sandbox" class="mb-6 rounded-lg border border-wait/40 bg-[#2b261c] px-4 py-3 text-sm">
         This is a sandbox. The checks are simulated, so <strong>don't use a real ID</strong>. Sample photos are provided.
       </p>
 

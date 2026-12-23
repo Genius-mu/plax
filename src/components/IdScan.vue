@@ -1,21 +1,21 @@
 <template>
   <!-- One 9-second loop: the card is scanned, each check completes, the stamp lands. -->
   <div class="w-[25rem]" aria-hidden="true">
-    <div class="card relative overflow-hidden rounded-2xl bg-[#e4ebf3] text-[#16233a] shadow-2xl shadow-black/50">
-      <Guilloche class="absolute -right-32 -top-16 w-80 opacity-45" />
-      <div class="relative flex items-center justify-between bg-[#1c3a5c] px-5 py-3 text-white">
-        <span class="font-semibold">National ID card</span><span class="text-sm text-[#bcd0e4]">Specimen</span>
+    <div class="card relative overflow-hidden rounded-2xl bg-[#eef5f1] text-[#23231f] shadow-2xl shadow-black/50">
+      <Guilloche class="absolute -right-32 -top-16 w-80 opacity-30 [filter:brightness(0.45)]" />
+      <div class="relative flex items-center justify-between bg-brand px-5 py-3 text-[#23240a]">
+        <span class="font-semibold">National ID card</span><span class="text-sm font-medium">Specimen</span>
       </div>
       <div class="relative flex gap-5 p-5">
-        <div class="h-32 w-26 shrink-0 overflow-hidden rounded-md bg-[#bccbda]" v-html="portrait"></div>
+        <div class="h-32 w-26 shrink-0 overflow-hidden rounded-md bg-[#b3dedb]" v-html="portrait"></div>
         <dl class="grid flex-1 content-between text-sm">
           <div v-for="[label, value] in fields" :key="label">
-            <dt class="text-xs text-[#53647d]">{{ label }}</dt>
+            <dt class="text-xs text-[#5d625c]">{{ label }}</dt>
             <dd class="font-semibold">{{ value }}</dd>
           </div>
         </dl>
       </div>
-      <p class="relative truncate border-t border-[#c3d0de] px-5 py-3 font-mono text-xs tracking-[0.14em] text-[#53647d]">IDPLX482019357&lt;&lt;&lt;ADEYEMI&lt;&lt;TOBI&lt;&lt;&lt;&lt;</p>
+      <p class="relative truncate border-t border-[#cdd8d1] px-5 py-3 font-mono text-xs tracking-[0.14em] text-[#5d625c]">IDPLX482019357&lt;&lt;&lt;ADEYEMI&lt;&lt;TOBI&lt;&lt;&lt;&lt;</p>
       <div class="scan-line"></div>
       <span class="stamp loop-stamp absolute bottom-14 right-5 text-xl text-[#0c8a5b]">Approved</span>
     </div>
@@ -50,8 +50,8 @@ const checks = ['ID details read', 'Selfie compared with the photo', 'Risk score
   position: absolute;
   inset-inline: 0;
   height: 4.5rem;
-  border-bottom: 2px solid #1597b8;
-  background: linear-gradient(transparent, rgb(21 151 184 / 0.22));
+  border-bottom: 2px solid #1fa39d;
+  background: linear-gradient(transparent, rgb(31 163 157 / 0.24));
   animation: sweep 9s linear infinite;
 }
 .tick { animation: tick-0 9s infinite; }

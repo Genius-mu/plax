@@ -27,7 +27,7 @@
           :aria-current="isActive(item.to) ? 'page' : undefined"
           :title="collapsed ? item.label : undefined"
         >
-          <component :is="item.icon" class="size-4.5 shrink-0 transition-colors" :class="{ 'text-accent': isActive(item.to) }" />
+          <component :is="item.icon" class="size-4.5 shrink-0 transition-colors" :class="{ 'text-brand': isActive(item.to) }" />
           <span :class="{ 'sr-only': collapsed }">{{ item.label }}</span>
         </router-link>
       </nav>
@@ -61,7 +61,7 @@
         :key="item.to"
         :to="item.to"
         class="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-semibold"
-        :class="isActive(item.to) ? 'text-accent' : 'text-muted'"
+        :class="isActive(item.to) ? 'text-brand' : 'text-muted'"
         :aria-current="isActive(item.to) ? 'page' : undefined"
       >
         <component :is="item.icon" class="size-5" />
