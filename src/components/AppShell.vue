@@ -15,7 +15,7 @@
       <nav class="relative flex flex-1 flex-col gap-1" aria-label="Main">
         <span
           v-if="activeIndex >= 0"
-          class="absolute inset-x-0 top-0 h-10 rounded-lg bg-raised transition-transform duration-300 ease-out"
+          class="absolute inset-x-0 top-0 h-10 chip-on rounded-lg transition-transform duration-300 ease-out"
           :style="{ transform: `translateY(${activeIndex * 2.75}rem)` }"
         ></span>
         <router-link

@@ -52,7 +52,7 @@
             <span>Role</span>
             <select v-model="member.role" class="input"><option value="REVIEWER">Reviewer</option><option value="ADMIN">Admin</option></select>
           </label>
-          <div class="flex items-end gap-2">
+          <div class="flex items-end gap-2.5">
             <button class="btn btn-primary" :disabled="busy">Add person</button>
             <button type="button" class="btn" @click="adding = false">Cancel</button>
           </div>

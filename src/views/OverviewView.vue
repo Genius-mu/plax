@@ -41,7 +41,7 @@
           <div class="mt-6 flex h-40 border-b border-edge" @mouseleave="hovered = undefined">
             <div v-for="(d, i) in data.activity" :key="d.date" class="flex flex-1 items-end justify-center px-px" @mouseenter="hovered = d" @click="hovered = d">
               <div
-                class="w-full max-w-7 origin-bottom rounded-t bg-accent transition-opacity [animation:grow-y_.6s_var(--ease-out)_backwards]"
+                class="w-full max-w-7 origin-bottom rounded-t-md bg-linear-to-t from-[#7c6bd6] to-accent transition-opacity [animation:grow-y_.6s_var(--ease-out)_backwards]"
                 :class="{ 'opacity-40': hovered && hovered !== d }"
                 :style="{ height: `${(d.count / peak) * 100}%`, animationDelay: `${i * 25}ms` }"
               ></div>

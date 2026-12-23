@@ -3,12 +3,12 @@
     <h1 class="mb-5">Cases</h1>
 
     <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div class="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Filter by status">
+      <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1.5 pt-0.5 lg:-mx-0.5 lg:px-0.5" role="group" aria-label="Filter by status">
         <button
           v-for="f in filters"
           :key="f.value"
           class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors md:min-h-9"
-          :class="status === f.value ? 'bg-raised text-white' : 'text-muted hover:text-white'"
+          :class="status === f.value ? 'chip-on text-white' : 'text-muted hover:text-white'"
           :aria-pressed="status === f.value"
           @click="go({ status: f.value })"
         >

@@ -3,12 +3,12 @@
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
 
-  --color-ink: #0b0f19;
-  --color-panel: #111727;
-  --color-raised: #1a2236;
-  --color-line: #232d43;
-  --color-edge: #34415c; /* borders of things you can use */
-  --color-muted: #9ba8be;
+  --color-ink: #0a0f1e;
+  --color-panel: #131b30;
+  --color-raised: #1f2a45;
+  --color-line: #28344f;
+  --color-edge: #3b4a6b; /* borders of things you can use */
+  --color-muted: #a3b0ca;
   --color-accent: #6fd0ea;
 
   --color-ok: #3ecf94;
@@ -38,31 +38,60 @@
 }
 
 @layer components {
-  .panel { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 14px; }
+  .panel {
+    background: linear-gradient(180deg, #172039, #10172a);
+    border: 1px solid #28344f;
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  }
 
+  /* White that fades to grey at the end of the line. The box hugs the text so the fade always shows. */
+  h1, h2, .fade-text {
+    width: fit-content;
+    padding-bottom: 0.12em; /* keeps the tails of g and y from being cut off */
+    background: linear-gradient(95deg, #fff 35%, #76829c);
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* A solid block: lit top edge, thick side underneath. Pressing it pushes it down into the page. */
   .btn {
+    --face: #3b4b78;
+    --lit: #516397;
+    --side: #212d50;
+    --depth: 5px;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--color-edge);
-    border-radius: 9px;
-    font-size: 0.9rem;
-    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    border-radius: 11px;
+    background: linear-gradient(180deg, var(--lit), var(--face));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 0 0 1px var(--side),
+      0 var(--depth) 0 1px var(--side),
+      0 calc(var(--depth) + 5px) 12px rgb(0 0 0 / 0.45);
+    margin-bottom: var(--depth);
+    font-size: 0.92rem;
+    font-weight: 700;
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease-out);
+    transition: transform 0.09s ease-out, box-shadow 0.09s ease-out, filter 0.15s;
   }
-  .btn:hover:not(:disabled) { background: var(--color-raised); }
-  .btn:active:not(:disabled) { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.5; }
-  .btn-primary { background: #fff; border-color: #fff; color: var(--color-ink); }
-  .btn-primary:hover:not(:disabled) { background: #d9e2f0; }
-  .btn-approve { background: var(--color-ok); border-color: var(--color-ok); color: #04241a; }
-  .btn-approve:hover:not(:disabled) { background: #6fe0b1; }
-  .btn-reject { border-color: rgb(244 124 124 / 0.6); color: #f9a8a8; }
-  .btn-reject:hover:not(:disabled) { background: rgb(244 124 124 / 0.12); }
+  .btn:hover:not(:disabled) { filter: brightness(1.09); }
+  .btn:active:not(:disabled) { --depth: 1px; margin-bottom: 5px; transform: translateY(4px); }
+  .btn:disabled { opacity: 0.45; }
+  .btn-primary { --lit: #a5e8fa; --face: #55c3e2; --side: #1d6c86; color: #06222c; }
+  .btn-approve { --lit: #7eeab9; --face: #35c78c; --side: #14694a; color: #04241a; }
+  .btn-reject { --lit: #ff9f9f; --face: #ec6464; --side: #8c2c34; color: #2b0508; }
+
+  /* The same block, smaller, for the selected menu item and filter. */
+  .chip-on {
+    background: linear-gradient(180deg, #485988, #35446e);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px #212d50, 0 3px 0 1px #212d50;
+  }
 
   .field { display: block; }
   .field > span:first-child, .label { display: block; margin-bottom: 0.4rem; font-size: 0.875rem; font-weight: 600; }
