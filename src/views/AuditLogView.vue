@@ -34,6 +34,7 @@ import { computed, ref } from 'vue'
 import LoadState from '@/components/LoadState.vue'
 import { api, errorText } from '@/lib/api'
 import { describeLog, formatDateTime } from '@/lib/format'
+import { onLiveChange } from '@/lib/live'
 import { toast } from '@/lib/toast'
 import type { LogEntry } from '@/lib/types'
 
@@ -64,4 +65,5 @@ async function load(wanted: number) {
   }
 }
 load(1)
+onLiveChange(() => page.value === 1 && !loading.value && load(1))
 </script>

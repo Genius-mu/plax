@@ -117,6 +117,7 @@ import SecureImage from '@/components/SecureImage.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { api, errorText } from '@/lib/api'
 import { countryName, describeLog, documentLabel, formatDateTime, formatDay, isChecking, signalLabel } from '@/lib/format'
+import { onLiveChange } from '@/lib/live'
 import { toast } from '@/lib/toast'
 import type { Case, LogEntry } from '@/lib/types'
 
@@ -181,6 +182,8 @@ async function load() {
   }
 }
 load()
+// Shows a decision a colleague makes while this page is open. Ignored while making our own.
+onLiveChange(() => !busy.value && load())
 onUnmounted(() => {
   gone = true
   clearTimeout(timer)

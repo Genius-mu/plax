@@ -90,6 +90,7 @@ import LoadState from '@/components/LoadState.vue'
 import ShareLink from '@/components/ShareLink.vue'
 import { api, errorText } from '@/lib/api'
 import { formatDate, plural, signalLabel, timeAgo } from '@/lib/format'
+import { onLiveChange } from '@/lib/live'
 import type { Case, Dashboard } from '@/lib/types'
 
 const data = ref<Dashboard>()
@@ -124,4 +125,5 @@ async function load() {
   }
 }
 load()
+onLiveChange(load)
 </script>

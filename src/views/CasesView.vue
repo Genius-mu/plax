@@ -22,7 +22,7 @@
       </label>
     </div>
 
-    <LoadState v-if="!cases || error" :error="error" @retry="load" />
+    <LoadState v-if="!cases || error" :error="error" @retry="load()" />
 
     <div v-else-if="cases.length === 0" class="panel p-8 text-center">
       <p class="font-semibold">{{ search || status ? 'No cases match' : 'No cases yet' }}</p>
@@ -73,6 +73,7 @@ import LoadState from '@/components/LoadState.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { api, errorText } from '@/lib/api'
 import { isChecking, plural, signalLabel, timeAgo } from '@/lib/format'
+import { onLiveChange } from '@/lib/live'
 import type { Case, Pagination } from '@/lib/types'
 
 const route = useRoute()
@@ -119,19 +120,22 @@ function summary(c: Case) {
   return c.riskSignals.map((s) => signalLabel(s.code)).join(', ') || 'No problems found'
 }
 
-async function load() {
+/** A quiet load is a background refresh: no dimming, and a failure keeps the current list. */
+async function load(quiet = false) {
   const request = ++latest
   clearTimeout(timer)
-  loading.value = true
-  error.value = ''
+  if (!quiet) {
+    loading.value = true
+    error.value = ''
+  }
   try {
     const { data } = await api.get('/verifications', { params: route.query })
     if (request !== latest) return // a newer search has started
     cases.value = data.data
     pagination.value = data.pagination
-    if (cases.value!.some((c) => isChecking(c.status))) timer = setTimeout(load, 2000)
+    if (cases.value!.some((c) => isChecking(c.status))) timer = setTimeout(() => load(true), 2000)
   } catch (err) {
-    if (request === latest) error.value = errorText(err)
+    if (request === latest && !quiet) error.value = errorText(err)
   } finally {
     if (request === latest) loading.value = false
   }
@@ -143,6 +147,7 @@ watch(search, () => {
   typing = setTimeout(() => go({}), 300)
 })
 watch(() => route.query, () => route.path === '/cases' && load(), { immediate: true })
+onLiveChange(() => load(true))
 onUnmounted(() => {
   latest++
   clearTimeout(timer)

@@ -10,6 +10,7 @@ import { authenticate, requireRole } from './middleware/auth.js';
 import { AccountService } from './services/accountService.js';
 import { AuditService } from './services/auditService.js';
 import { getDashboard } from './services/dashboardService.js';
+import { streamChanges } from './services/liveService.js';
 import { VerificationService } from './services/verificationService.js';
 import * as schema from './validation.js';
 
@@ -99,6 +100,8 @@ export function createApp() {
       res.status(204).end();
     })
   );
+
+  api.get('/live', (req, res) => streamChanges(req.user!.organizationId, res));
 
   api.get('/dashboard', handle(async (req, res) => res.json({ data: await getDashboard(req.user!.organizationId) })));
 

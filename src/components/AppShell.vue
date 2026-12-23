@@ -72,11 +72,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { IdCard, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, ScrollText, Settings } from '@lucide/vue'
 import BrandMark from './BrandMark.vue'
 import { useAuth } from '@/lib/auth'
+import { connectLive } from '@/lib/live'
 
 const auth = useAuth()
 const route = useRoute()
@@ -104,4 +105,5 @@ function signOut() {
 }
 
 auth.refresh().catch(() => {})
+onUnmounted(connectLive())
 </script>

@@ -37,6 +37,10 @@ Each problem found adds to a risk score from 0 to 100.
 | 25 to 74 | A reviewer decides |
 | 75 and above | Rejected automatically |
 
+## Live updates
+
+Signed-in pages keep one connection open to `/api/live`. When a case changes, the server announces its ID and the page reloads what it shows. This lives in memory, so it works with one server (see `server/src/services/liveService.ts`). The customer's status page checks every few seconds instead.
+
 ## Commands
 
 | Command | What it does |

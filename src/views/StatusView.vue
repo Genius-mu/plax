@@ -81,7 +81,7 @@ async function load() {
     if (!data.value) return (error.value = errorText(err)) // otherwise keep showing the last known status
   }
   if (gone || ['APPROVED', 'REJECTED'].includes(data.value!.status)) return
-  timer = setTimeout(load, checking.value ? 600 : 15_000)
+  timer = setTimeout(load, checking.value ? 600 : 3000)
 }
 load()
 onUnmounted(() => {

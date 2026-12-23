@@ -1,5 +1,6 @@
 import { prisma } from '../db/prisma.js';
 import { AppError } from '../http.js';
+import { announce } from './liveService.js';
 import { isTerminalStatus, VerificationStatus } from '../domain/verification/verificationStatus.js';
 import {
   InvalidVerificationTransitionError,
@@ -24,7 +25,7 @@ export async function transitionVerification(
   nextStatus: VerificationStatus,
   options: TransitionOptions = {}
 ) {
-  return prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const current = await tx.verification.findFirst({ where: { id: verificationId, organizationId } });
     if (!current) throw new AppError(404, 'NOT_FOUND', 'That case does not exist in your workspace.');
 
@@ -62,4 +63,5 @@ export async function transitionVerification(
       },
     });
   });
+  announce(organizationId, verificationId, nextStatus);
 }
