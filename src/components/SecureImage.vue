@@ -1,7 +1,7 @@
 <template>
-  <div class="grid place-items-center overflow-hidden rounded-xl border border-line bg-[#0a0f1a]">
+  <div class="grid place-items-center overflow-hidden rounded-lg border border-line bg-ink">
     <a v-if="url" :href="url" target="_blank" class="block size-full" :title="`Open ${alt} full size`">
-      <img :src="url" :alt="alt" class="size-full object-contain" />
+      <img :src="url" :alt="alt" class="size-full object-contain [animation:fade-in_.3s]" />
     </a>
     <p v-else class="p-4 text-center text-sm text-muted">{{ failed ? 'No photo on file' : 'Loading photo' }}</p>
   </div>

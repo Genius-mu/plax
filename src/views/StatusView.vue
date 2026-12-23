@@ -1,35 +1,43 @@
 <template>
-  <main class="mx-auto w-full max-w-xl px-4 pb-16 pt-6 md:pt-12">
+  <CustomerShell>
     <LoadState v-if="!data" :error="error" @retry="load" />
-    <section v-else class="panel p-6 md:p-8">
-      <template v-if="checking">
-        <h1>Checking your identity</h1>
-        <p class="mb-6 mt-2 text-muted">This takes a few seconds.</p>
-        <ol class="space-y-4" aria-live="polite">
-          <li v-for="(s, i) in stages" :key="s.label" class="flex items-center gap-3" :class="i > current ? 'text-muted' : 'font-semibold'">
-            <CircleCheck v-if="i < current" class="size-6 text-ok" />
-            <LoaderCircle v-else-if="i === current" class="size-6 animate-spin text-accent" />
-            <Circle v-else class="size-6 text-line" />
-            {{ s.label }}
-          </li>
-        </ol>
-      </template>
-      <div v-else aria-live="polite">
-        <component :is="result.icon" class="mb-4 size-12" :class="result.color" stroke-width="1.75" />
-        <h1>{{ result.title }}</h1>
-        <p class="mt-2 text-muted">{{ result.text }}</p>
-        <div v-if="data.status !== 'APPROVED'" class="mt-6 flex flex-wrap gap-2">
-          <button v-if="data.status !== 'REJECTED'" class="btn" @click="copy(link, 'Link')"><Copy class="size-4" />Copy the link to this page</button>
-          <router-link v-else :to="`/verify/${data.organization.slug}`" class="btn btn-primary">Try again</router-link>
+    <section v-else class="panel p-6 md:p-9">
+      <Transition name="page" mode="out-in">
+        <div v-if="checking">
+          <div class="relative mb-7 grid h-20 w-32 place-items-center overflow-hidden rounded-lg border border-edge text-muted">
+            <IdCard class="size-10" stroke-width="1.4" />
+            <span class="absolute inset-x-0 h-0.5 bg-accent shadow-[0_0_14px_2px] shadow-accent/60 [animation:scan_2.2s_ease-in-out_infinite]"></span>
+          </div>
+          <h1>Checking your identity</h1>
+          <p class="mb-7 mt-2 text-muted">This takes a few seconds.</p>
+          <ol class="space-y-4" aria-live="polite">
+            <li v-for="(s, i) in stages" :key="s.label" class="flex items-center gap-3 transition-colors" :class="i > current ? 'text-muted' : 'font-semibold'">
+              <CircleCheck v-if="i < current" class="size-6 text-ok" />
+              <LoaderCircle v-else-if="i === current" class="size-6 animate-spin text-accent" />
+              <Circle v-else class="size-6 text-edge" />
+              {{ s.label }}
+            </li>
+          </ol>
         </div>
-      </div>
+        <div v-else :key="data.status" aria-live="polite">
+          <ResultMark :tone="result.tone" class="mb-6" />
+          <h1>{{ result.title }}</h1>
+          <p class="mt-2 text-muted">{{ result.text }}</p>
+          <div v-if="data.status !== 'APPROVED'" class="mt-7">
+            <button v-if="data.status !== 'REJECTED'" class="btn" @click="copy(link, 'Link')"><Copy class="size-4" />Copy the link to this page</button>
+            <router-link v-else :to="`/verify/${data.organization.slug}`" class="btn btn-primary">Try again</router-link>
+          </div>
+        </div>
+      </Transition>
     </section>
-  </main>
+  </CustomerShell>
 </template>
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import { Circle, CircleCheck, CircleX, Clock, Copy, LoaderCircle } from '@lucide/vue'
+import { Circle, CircleCheck, Copy, IdCard, LoaderCircle } from '@lucide/vue'
+import CustomerShell from '@/components/CustomerShell.vue'
+import ResultMark from '@/components/ResultMark.vue'
 import LoadState from '@/components/LoadState.vue'
 import { api, errorText } from '@/lib/api'
 import { isChecking } from '@/lib/format'
@@ -55,11 +63,11 @@ const result = computed(() => {
   const org = data.value!.organization.name
   switch (data.value!.status) {
     case 'APPROVED':
-      return { icon: CircleCheck, color: 'text-ok', title: "You're verified", text: `${org} can see that your identity is confirmed. You can close this page.` }
+      return { tone: 'ok' as const, title: "You're verified", text: `${org} can see that your identity is confirmed. You can close this page.` }
     case 'REJECTED':
-      return { icon: CircleX, color: 'text-bad', title: "We couldn't verify you", text: `Try again with a valid ID and clear, well-lit photos. If it keeps happening, contact ${org}.` }
+      return { tone: 'bad' as const, title: "We couldn't verify you", text: `Try again with a valid ID and clear, well-lit photos. If it keeps happening, contact ${org}.` }
     default:
-      return { icon: Clock, color: 'text-review', title: 'A person is taking a look', text: `Someone at ${org} needs to check your submission. Keep the link to this page and come back to see the result.` }
+      return { tone: 'review' as const, title: 'A person is taking a look', text: `Someone at ${org} needs to check your submission. Keep the link to this page and come back to see the result.` }
   }
 })
 

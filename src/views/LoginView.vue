@@ -1,36 +1,38 @@
 <template>
   <AuthShell title="Sign in" intro="Review customer IDs and keep a record of every decision.">
-    <div v-if="demo" class="panel mb-6 p-5">
-      <p class="mb-3 font-semibold">Just looking? Open the demo workspace.</p>
-      <div class="flex flex-wrap gap-2">
-        <button class="btn btn-primary" :disabled="busy" @click="signIn('admin@plax.io', 'password123')">Demo as admin</button>
-        <button class="btn" :disabled="busy" @click="signIn('reviewer@plax.io', 'password123')">Demo as reviewer</button>
-      </div>
-    </div>
-
-    <form class="panel space-y-4 p-5" @submit.prevent="signIn(email, password)">
+    <form class="space-y-4" @submit.prevent="signIn(email, password)">
       <label class="field">
         <span>Email</span>
         <input v-model="email" class="input" type="email" autocomplete="email" required />
       </label>
       <label class="field">
         <span>Password</span>
-        <input v-model="password" class="input" type="password" autocomplete="current-password" required />
+        <PasswordInput v-model="password" autocomplete="current-password" required />
       </label>
-      <p v-if="error" class="text-sm text-bad" role="alert">{{ error }}</p>
-      <button class="btn w-full" :class="{ 'btn-primary': !demo }" :disabled="busy">{{ busy ? 'Signing in' : 'Sign in' }}</button>
+      <Transition name="open"><p v-if="error" class="text-sm text-bad" role="alert">{{ error }}</p></Transition>
+      <button class="btn btn-primary w-full" :disabled="busy">
+        <LoaderCircle v-if="busy" class="size-4 animate-spin" />{{ busy ? 'Signing in' : 'Sign in' }}
+      </button>
     </form>
 
-    <p class="mt-6 text-sm text-muted">
-      New to Plax? <router-link to="/register" class="link">Create a workspace</router-link>
-    </p>
+    <div v-if="demo" class="mt-8 border-t border-line pt-6">
+      <p class="mb-3 text-sm text-muted">Just looking? Open a workspace filled with sample cases.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn" :disabled="busy" @click="signIn('admin@plax.io', 'password123')">Demo as admin</button>
+        <button class="btn" :disabled="busy" @click="signIn('reviewer@plax.io', 'password123')">Demo as reviewer</button>
+      </div>
+    </div>
+
+    <p class="mt-8 text-sm text-muted">New to Plax? <router-link to="/register" class="link">Create a workspace</router-link></p>
   </AuthShell>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { LoaderCircle } from '@lucide/vue'
 import AuthShell from '@/components/AuthShell.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
 import { errorText, getAppInfo } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 

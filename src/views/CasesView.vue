@@ -7,8 +7,8 @@
         <button
           v-for="f in filters"
           :key="f.value"
-          class="min-h-11 whitespace-nowrap rounded-[10px] px-3.5 text-sm font-semibold"
-          :class="status === f.value ? 'bg-white text-ink' : 'text-muted hover:bg-raised hover:text-white'"
+          class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors md:min-h-9"
+          :class="status === f.value ? 'bg-raised text-white' : 'text-muted hover:text-white'"
           :aria-pressed="status === f.value"
           @click="go({ status: f.value })"
         >
@@ -31,11 +31,15 @@
     </div>
 
     <template v-else>
-      <ul class="panel divide-y divide-line overflow-hidden" :class="{ 'opacity-60': loading }">
+      <div class="panel overflow-hidden transition-opacity" :class="{ 'opacity-60': loading }">
+      <div class="hidden grid-cols-[1.4fr_9rem_1.4fr_7rem] gap-x-4 border-b border-line px-6 py-3 text-sm text-muted md:grid" aria-hidden="true">
+        <span>Customer</span><span>Status</span><span>Findings</span><span class="text-right">Submitted</span>
+      </div>
+      <ul class="divide-y divide-line">
         <li v-for="c in cases" :key="c.id">
           <router-link
             :to="`/cases/${c.id}`"
-            class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-4 py-4 -outline-offset-2 hover:bg-raised md:grid-cols-[1.4fr_9rem_1.4fr_7rem] md:px-6"
+            class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-4 py-4 -outline-offset-2 transition-colors hover:bg-raised md:grid-cols-[1.4fr_9rem_1.4fr_7rem] md:px-6 md:py-3.5"
           >
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ c.customer.firstName }} {{ c.customer.lastName }}</span>
@@ -47,6 +51,7 @@
           </router-link>
         </li>
       </ul>
+      </div>
 
       <div class="mt-4 flex items-center justify-between gap-4 text-sm text-muted">
         <span>{{ plural(pagination.total, 'case') }}</span>

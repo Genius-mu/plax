@@ -1,6 +1,6 @@
 <template>
   <AuthShell title="Create a workspace" intro="You get your own customer link and case list. You can add your team afterwards.">
-    <form class="panel space-y-4 p-5" @submit.prevent="submit">
+    <form class="space-y-4" @submit.prevent="submit">
       <label class="field">
         <span>Your name</span>
         <input v-model="form.fullName" class="input" autocomplete="name" required maxlength="100" />
@@ -16,10 +16,10 @@
       </label>
       <label class="field">
         <span>Password</span>
-        <input v-model="form.password" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="72" />
+        <PasswordInput v-model="form.password" autocomplete="new-password" required minlength="8" maxlength="72" />
         <span class="mt-1.5 block text-[13px] text-muted">At least 8 characters.</span>
       </label>
-      <p v-if="error" class="text-sm text-bad" role="alert">{{ error }}</p>
+      <Transition name="open"><p v-if="error" class="text-sm text-bad" role="alert">{{ error }}</p></Transition>
       <button class="btn btn-primary w-full" :disabled="busy">{{ busy ? 'Creating workspace' : 'Create workspace' }}</button>
     </form>
     <p class="mt-6 text-sm text-muted">
@@ -32,6 +32,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthShell from '@/components/AuthShell.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
 import { errorText } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 

@@ -7,7 +7,7 @@
     </button>
 
     <header class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <h1>{{ name }}</h1>
+      <h1 class="!text-3xl">{{ name }}</h1>
       <StatusBadge :status="item.status" />
       <p class="w-full text-sm text-muted">Submitted {{ formatDateTime(item.createdAt) }}</p>
     </header>
@@ -19,9 +19,12 @@
         <section class="panel order-1 p-5 md:p-6">
           <h2 class="mb-4">Compare the ID and the selfie</h2>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1.9fr_1fr]">
-            <figure v-if="idDocument">
+            <figure v-if="idDocument" class="relative">
               <SecureImage :path="`/verifications/${item.id}/files/${idDocument.id}`" :alt="`${name}'s ID`" class="aspect-[8/5] sm:aspect-auto sm:h-64" />
               <figcaption class="mt-2 text-sm text-muted">{{ documentLabel(idDocument.type) }}</figcaption>
+              <div v-if="stamped" class="pointer-events-none absolute inset-x-0 top-0 grid h-[calc(100%-1.75rem)] place-items-center rounded-lg bg-white/40">
+                <span class="stamp bg-white/85 text-3xl [animation:stamp-in_.35s_var(--ease-out)]" :class="stamped === 'APPROVED' ? 'text-[#0c8a5b]' : 'text-[#c23636]'">{{ stamped === 'APPROVED' ? 'Approved' : 'Rejected' }}</span>
+              </div>
             </figure>
             <figure v-if="selfie">
               <SecureImage :path="`/verifications/${item.id}/files/${selfie.id}`" :alt="`${name}'s selfie`" class="h-64" />
@@ -69,7 +72,7 @@
             <div class="mt-5">
               <div class="mb-1.5 flex justify-between text-sm"><span class="text-muted">Risk score</span><span class="font-semibold">{{ item.riskScore }} of 100</span></div>
               <div class="h-1.5 overflow-hidden rounded-full bg-raised">
-                <div class="h-full rounded-full" :class="item.riskScore >= 75 ? 'bg-bad' : item.riskScore >= 25 ? 'bg-wait' : 'bg-ok'" :style="{ width: `${Math.max(2, item.riskScore)}%` }"></div>
+                <div class="h-full origin-left rounded-full [animation:grow-x_.6s_var(--ease-out)]" :class="item.riskScore >= 75 ? 'bg-bad' : item.riskScore >= 25 ? 'bg-wait' : 'bg-ok'" :style="{ width: `${Math.max(2, item.riskScore)}%` }"></div>
               </div>
             </div>
           </template>
@@ -125,6 +128,7 @@ const error = ref('')
 const busy = ref(false)
 const rejecting = ref(false)
 const reason = ref('')
+const stamped = ref<'APPROVED' | 'REJECTED'>()
 const reasonBox = ref<HTMLTextAreaElement>()
 let timer: ReturnType<typeof setTimeout> | undefined
 let gone = false
@@ -198,6 +202,10 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
   busy.value = true
   try {
     const { data } = await api.patch(`/verifications/${props.id}/decision`, { decision, reason: reason.value.trim() || undefined })
+    // Let the stamp land before moving on, so it is clear which case was decided.
+    stamped.value = decision
+    await new Promise((resolve) => setTimeout(resolve, 850))
+    if (gone) return
     const done = `${name.value} ${decision === 'APPROVED' ? 'approved' : 'rejected'}.`
     const { nextId } = data.data
     toast(nextId ? `${done} Here is the next case.` : `${done} That was the last one waiting.`)
@@ -206,8 +214,7 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
     toast(errorText(err), 'bad')
     rejecting.value = false
     await load()
-  } finally {
-    busy.value = false
+    busy.value = false // stays locked on success, while the page moves on
   }
 }
 

@@ -12,7 +12,7 @@
           </label>
           <button class="btn" :disabled="busy || workspaceName.trim() === auth.user?.organizationName">Save name</button>
         </form>
-        <p class="mb-1.5 text-[0.88rem] font-semibold">Customer link</p>
+        <p class="label">Customer link</p>
         <ShareLink />
       </section>
 
@@ -36,14 +36,14 @@
           </li>
         </ul>
 
-        <div v-if="added" class="mb-4 rounded-xl border border-ok/50 bg-ok/10 p-4">
+        <Transition name="open"><div v-if="added" class="mb-4 rounded-lg border border-ok/50 bg-ok/10 p-4">
           <p class="font-semibold">{{ added.name }} can now sign in</p>
           <p class="mb-3 mt-1 text-sm">Send them this temporary password. It is shown only once, and they can change it in Settings.</p>
           <div class="flex gap-2">
             <input class="input font-mono" readonly :value="added.password" aria-label="Temporary password" />
             <button class="btn" @click="copy(added.password, 'Password')"><Copy class="size-4" />Copy</button>
           </div>
-        </div>
+        </div></Transition>
 
         <form v-if="adding" class="grid gap-4 sm:grid-cols-2" @submit.prevent="addMember">
           <label class="field"><span>Name</span><input v-model="member.fullName" class="input" required maxlength="100" /></label>
@@ -64,8 +64,8 @@
     <section class="panel p-5 md:p-6">
       <h2>Your password</h2>
       <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="changePassword">
-        <label class="field"><span>Current password</span><input v-model="current" class="input" type="password" autocomplete="current-password" required /></label>
-        <label class="field"><span>New password</span><input v-model="next" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /></label>
+        <label class="field"><span>Current password</span><PasswordInput v-model="current" autocomplete="current-password" required /></label>
+        <label class="field"><span>New password</span><PasswordInput v-model="next" autocomplete="new-password" required minlength="8" maxlength="72" /></label>
         <div><button class="btn" :disabled="busy">Change password</button></div>
       </form>
     </section>
@@ -75,6 +75,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { Copy, UserPlus } from '@lucide/vue'
+import PasswordInput from '@/components/PasswordInput.vue'
 import ShareLink from '@/components/ShareLink.vue'
 import { api, errorText } from '@/lib/api'
 import { useAuth } from '@/lib/auth'

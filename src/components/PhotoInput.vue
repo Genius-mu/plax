@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="grid aspect-[8/5] w-full place-items-center overflow-hidden rounded-xl border border-dashed border-[#4a5872] bg-[#0a0f1a]">
+    <div class="grid aspect-[8/5] w-full place-items-center overflow-hidden rounded-lg border border-dashed border-edge bg-ink">
       <video v-show="cameraOn" ref="video" autoplay playsinline muted class="size-full object-contain" :class="{ '-scale-x-100': kind === 'selfie' }"></video>
       <img v-if="photo && !cameraOn" :src="photo" :alt="kind === 'selfie' ? 'Your selfie' : 'Photo of your ID'" class="size-full object-contain" />
       <div v-if="!photo && !cameraOn" class="px-6 text-center text-muted">
@@ -17,7 +17,7 @@
       <template v-else>
         <button type="button" class="btn" @click="start"><Camera class="size-4" />{{ photo ? 'Retake' : 'Use camera' }}</button>
         <button type="button" class="btn" @click="file!.click()"><Upload class="size-4" />{{ photo ? 'Choose another' : 'Upload a photo' }}</button>
-        <button v-if="sample && !photo" type="button" class="btn" @click="photo = samplePhoto(kind, sampleName)">Use a sample</button>
+        <button v-if="sample && !photo" type="button" class="btn" @click="useSample">Use a sample</button>
       </template>
       <input ref="file" type="file" accept="image/*" class="hidden" @change="pick" />
     </div>
@@ -30,7 +30,7 @@ import { onUnmounted, ref } from 'vue'
 import { Camera, IdCard, ScanFace, Upload } from '@lucide/vue'
 import { captureFrame, readPhoto, samplePhoto } from '@/lib/image'
 
-const props = defineProps<{ kind: 'document' | 'selfie'; hint: string; sample?: boolean; sampleName?: string }>()
+const props = defineProps<{ kind: 'document' | 'selfie'; hint: string; sample?: boolean; sampleName?: { first: string; last: string } }>()
 const photo = defineModel<string>({ required: true })
 
 const video = ref<HTMLVideoElement>()
@@ -55,6 +55,10 @@ async function start() {
   cameraOn.value = true
   video.value!.srcObject = stream
   video.value!.onloadeddata = () => (ready.value = true)
+}
+
+async function useSample() {
+  photo.value = await samplePhoto(props.kind, props.sampleName)
 }
 
 function stop() {
