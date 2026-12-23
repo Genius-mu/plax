@@ -1,0 +1,13 @@
+# Runs Plax on Pxxl as one server for both the website and the API.
+version = 1
+
+[build]
+buildCommand = "npm run build"
+startCommand = "npm run start:hosted"
+port = 3000
+nodeVersion = "22"
+
+# Prisma, the database library, needs OpenSSL.
+[packages]
+build = ["openssl"]
+runtime = ["openssl"]

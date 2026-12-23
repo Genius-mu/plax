@@ -51,8 +51,20 @@ Each problem found adds to a risk score from 0 to 100.
 
 - Set a long random `JWT_SECRET`, and never commit `server/.env`.
 - The demo accounts have a public password. Set `DEMO_MODE=false` and remove them if the site holds anything real.
-- The database (`server/prisma/dev.db`) and photos (`server/uploads`) are files on disk, so the host needs persistent storage. Vercel does not have that.
+- The database and photos are files on disk, so the host needs persistent storage. Vercel does not have that.
 - Camera capture needs HTTPS.
+
+### Pxxl
+
+`pxxl.toml` is already set up: one server runs the website and the API, and creates the database and demo data when it starts. No variables are required.
+
+**On the free plan everything resets when the app redeploys or restarts**, because free projects have no permanent disk. That is fine for a demo. To keep data (Plus plan or higher):
+
+1. Under Compute & Scaling, add a volume with the mount path `/data`.
+2. On the Secrets tab, set `DATA_DIR` to `/data`.
+3. Redeploy.
+
+Set `DEMO_MODE` to `false` there to leave out the demo workspace. This does not delete demo data that already exists.
 
 ## Connecting a real provider
 

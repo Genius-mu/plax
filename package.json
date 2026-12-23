@@ -11,8 +11,9 @@
     "seed": "npm --prefix server run db:seed",
     "typecheck": "vue-tsc --noEmit && npm --prefix server run typecheck",
     "test": "npm --prefix server test",
-    "build": "vite build && npm --prefix server run build",
-    "start": "npm --prefix server start"
+    "build": "vite build && npm --prefix server install --include=dev && npm --prefix server run build",
+    "start": "npm --prefix server start",
+    "start:hosted": "node scripts/start-hosted.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

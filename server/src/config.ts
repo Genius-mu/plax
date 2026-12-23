@@ -15,6 +15,6 @@ export const config = {
   demoMode: process.env.DEMO_MODE === 'true',
   corsOrigin: process.env.CORS_ORIGIN,
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
-  uploadsDir: path.join(serverRoot, 'uploads'),
+  uploadsDir: path.join(process.env.DATA_DIR || serverRoot, 'uploads'),
   webDir: path.resolve(serverRoot, '..', 'dist'),
 };
